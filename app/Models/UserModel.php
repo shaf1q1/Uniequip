@@ -18,7 +18,8 @@ class UserModel extends Model
         'phone',
         'ic_number',
         'password',
-        'role'
+        'role',
+        'avatar',
     ];
 
     // Tetapan masa automatik (Timestamps)

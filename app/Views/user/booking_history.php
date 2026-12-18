@@ -3,6 +3,7 @@
 <?= $this->section('title') ?>My Bookings - UniEquip<?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?php $fineRate = defined('LATE_FINE_PER_DAY') ? constant('LATE_FINE_PER_DAY') : 5.00; ?>
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
     <div class="flex justify-between items-center mb-6">
         <div>
@@ -34,6 +35,8 @@
                             <?php 
                                 $statusLower = strtolower(trim($b['status'] ?? '')); 
                                 $isOverdue   = $b['is_overdue'] ?? false;
+                                $fineAmount  = (float)($b['fine_amount'] ?? 0);
+                                $fineStatus  = strtolower(trim($b['fine_status'] ?? 'none'));
                             ?>
                             <tr class="hover:bg-gray-700/50 transition">
                                 <td class="py-4 px-6 text-gray-400 text-xs"><?= $i++ ?></td>
@@ -70,6 +73,18 @@
                                         <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-950 text-blue-300 border border-blue-800">
                                             Returned
                                         </span>
+                                        <?php if ($fineAmount > 0): ?>
+                                            <div class="mt-2 inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold
+                                                <?= $fineStatus === 'paid'
+                                                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                                    : 'bg-rose-500/10 text-rose-400 border border-rose-500/20' ?>">
+                                                <i class="fa-solid <?= $fineStatus === 'paid' ? 'fa-circle-check' : 'fa-triangle-exclamation' ?>"></i>
+                                                <span>
+                                                    Fine: RM <?= number_format($fineAmount, 2) ?>
+                                                    (<?= $fineStatus === 'paid' ? 'Paid' : 'Unpaid - Pay at Counter' ?>)
+                                                </span>
+                                            </div>
+                                        <?php endif; ?>
                                     <?php elseif ($statusLower === 'rejected'): ?>
                                         <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-950 text-rose-300 border border-rose-800">
                                             Rejected
@@ -208,7 +223,7 @@
             </div>
 
             <p class="text-xs text-gray-400 leading-relaxed">
-                Ensure the physical equipment has been handed over to the counter staff in good condition. Late penalties (RM 5.00/day) will be calculated automatically if returned past the scheduled end time.
+                Ensure the physical equipment has been handed over to the counter staff in good condition. Late penalties (RM <?= number_format($fineRate, 2) ?>/day) will be calculated automatically if returned past the scheduled end time.
             </p>
 
             <div class="pt-3 border-t border-gray-700 flex justify-end space-x-2">

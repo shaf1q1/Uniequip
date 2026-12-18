@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Controllers\BaseController;
 use App\Models\AdminModel;
+use App\Models\BookingModel;
 use App\Models\EquipmentModel;
 use App\Models\NotificationModel;
 use App\Models\UserModel;
@@ -19,7 +20,20 @@ class Dashboard extends BaseController
         $role = strtolower(session()->get('role') ?? '');
 
         if ($role === 'student') {
-            return view('user/dashboard');
+            $bookingModel = new BookingModel();
+            $userId       = (int)session()->get('id');
+
+            $data['stats'] = [
+                'pending'     => $bookingModel->where('user_id', $userId)->where('status', 'Pending')->countAllResults(),
+                'approved'    => $bookingModel->where('user_id', $userId)->where('status', 'Approved')->countAllResults(),
+                'borrowed'    => $bookingModel->where('user_id', $userId)->where('status', 'Borrowed')->countAllResults(),
+                'unpaid_fine' => (float)($bookingModel->selectSum('fine_amount')
+                                                      ->where('user_id', $userId)
+                                                      ->where('fine_status', 'unpaid')
+                                                      ->first()['fine_amount'] ?? 0),
+            ];
+
+            return view('user/dashboard', $data);
         } elseif ($role === 'admin') {
             $equipmentModel = new EquipmentModel();
             $data = [
@@ -34,29 +48,29 @@ class Dashboard extends BaseController
     }
 
     public function getUnreadNotifications()
-        {
-            if (!session()->get('isLoggedIn')) {
-                return $this->response->setJSON(['status' => 'unauthorized']);
-            }
-
-            $notificationModel = new NotificationModel();
-            $userId = session()->get('id');
-
-            // Ambil 10 notifikasi terkini supaya senarai tidak kosong walaupun sudah dibaca
-            $notifications = $notificationModel->where('user_id', $userId)
-                                            ->orderBy('created_at', 'DESC')
-                                            ->findAll(10);
-
-            $unreadCount = $notificationModel->where('user_id', $userId)
-                                            ->where('is_read', 0)
-                                            ->countAllResults();
-
-            return $this->response->setJSON([
-                'status' => 'success',
-                'count'  => $unreadCount,
-                'items'  => $notifications
-            ]);
+    {
+        if (!session()->get('isLoggedIn')) {
+            return $this->response->setJSON(['status' => 'unauthorized']);
         }
+
+        $notificationModel = new NotificationModel();
+        $userId = session()->get('id');
+
+        // Ambil 10 notifikasi terkini supaya senarai tidak kosong walaupun sudah dibaca
+        $notifications = $notificationModel->where('user_id', $userId)
+                                           ->orderBy('created_at', 'DESC')
+                                           ->findAll(10);
+
+        $unreadCount = $notificationModel->where('user_id', $userId)
+                                         ->where('is_read', 0)
+                                         ->countAllResults();
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'count'  => $unreadCount,
+            'items'  => $notifications
+        ]);
+    }
 
     public function markAsRead($id)
     {
@@ -69,7 +83,7 @@ class Dashboard extends BaseController
                           ->where('user_id', session()->get('id'))
                           ->set(['is_read' => 1])
                           ->update();
-        
+
         return $this->response->setJSON(['status' => 'success']);
     }
 
@@ -96,62 +110,59 @@ class Dashboard extends BaseController
 
     public function update()
     {
-        $session = session();
-        if (!$session->get('isLoggedIn')) {
-            return redirect()->to('/login');
-        }
-
-        $userId = $session->get('id');
-        $role   = strtolower($session->get('role') ?? '');
-
-        if ($role === 'admin') {
-            $adminModel = new AdminModel();
-            $rules = [
-                'name'  => 'required|min_length[3]|max_length[100]',
-                'email' => "required|valid_email|is_unique[admins.email,id,{$userId}]",
-            ];
-
-            if (!$this->validate($rules)) {
-                return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
-            }
-
-            $data = [
-                'name'  => trim($this->request->getPost('name')),
-                'email' => strtolower(trim($this->request->getPost('email'))),
-            ];
-
-            if ($adminModel->update($userId, $data)) {
-                $session->set($data);
-                return redirect()->to('/profile')->with('success', 'Admin profile successfully updated!');
-            }
-
-            return redirect()->back()->withInput()->with('error', 'Failed to update admin profile.');
+        if (!session()->get('isLoggedIn')) {
+            return redirect()->to('/login')->with('error', 'Please log in first.');
         }
 
         $userModel = new UserModel();
+        $userId    = (int)session()->get('id');
+        $user      = $userModel->find($userId);
+
         $rules = [
-            'name'      => 'required|min_length[3]|max_length[100]',
-            'email'     => "required|valid_email|is_unique[users.email,id,{$userId}]",
-            'phone'     => 'required|min_length[10]|max_length[20]',
-            'ic_number' => 'required|exact_length[12]'
+            'name'   => 'required|min_length[2]|max_length[100]',
+            'email'  => "required|valid_email|is_unique[users.email,id,{$userId}]",
+            'avatar' => 'if_exist|max_size[avatar,2048]|is_image[avatar]|mime_in[avatar,image/jpg,image/jpeg,image/png,image/webp]',
         ];
 
         if (!$this->validate($rules)) {
-            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+            return redirect()->back()->withInput()->with('error', implode(' ', $this->validator->getErrors()));
         }
 
         $data = [
             'name'      => trim($this->request->getPost('name')),
-            'email'     => strtolower(trim($this->request->getPost('email'))),
+            'email'     => trim($this->request->getPost('email')),
             'phone'     => trim($this->request->getPost('phone')),
             'ic_number' => trim($this->request->getPost('ic_number')),
         ];
 
-        if ($userModel->update($userId, $data)) {
-            $session->set($data);
-            return redirect()->to('/profile')->with('success', 'Profile successfully updated!');
+        // Kendalikan muat naik gambar profil jika ada fail baharu dipilih
+        $avatarFile = $this->request->getFile('avatar');
+        if ($avatarFile && $avatarFile->isValid() && !$avatarFile->hasMoved()) {
+            $uploadPath = FCPATH . 'uploads/avatars/';
+            if (!is_dir($uploadPath)) {
+                mkdir($uploadPath, 0775, true);
+            }
+
+            // Padam gambar lama jika wujud
+            if (!empty($user['avatar']) && is_file($uploadPath . $user['avatar'])) {
+                @unlink($uploadPath . $user['avatar']);
+            }
+
+            $newName = $avatarFile->getRandomName();
+            $avatarFile->move($uploadPath, $newName);
+            $data['avatar'] = $newName;
+
+            session()->set('avatar', $newName);
         }
 
-        return redirect()->back()->withInput()->with('error', 'Failed to update profile.');
+        $userModel->update($userId, $data);
+
+        // Selaraskan session
+        session()->set([
+            'name'  => $data['name'],
+            'email' => $data['email'],
+        ]);
+
+        return redirect()->to('/profile')->with('success', 'Profile updated successfully.');
     }
 }

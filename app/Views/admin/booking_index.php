@@ -26,8 +26,30 @@
     </div>
 
     <div class="bg-gray-800 border border-gray-700 rounded-2xl shadow-md overflow-hidden">
+        <!-- Toolbar Carian & Penapis Status -->
+        <div class="p-4 border-b border-gray-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div class="relative w-full sm:w-80">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-gray-400 text-xs"></i>
+                <input type="text" id="bookingSearch" onkeyup="filterBookings()" placeholder="Search student name, email, or equipment..." 
+                       class="w-full bg-gray-900 border border-gray-700 rounded-xl pl-9 pr-3.5 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition">
+            </div>
+
+            <div class="w-full sm:w-48">
+                <select id="statusFilter" onchange="filterBookings()" 
+                        class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-blue-500 transition cursor-pointer">
+                    <option value="">All Statuses</option>
+                    <option value="pending">Pending Review</option>
+                    <option value="approved">Approved (Awaiting Pickup)</option>
+                    <option value="borrowed">Borrowed</option>
+                    <option value="overdue">Overdue</option>
+                    <option value="returned">Returned</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+            </div>
+        </div>
+
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm text-gray-300">
+            <table id="bookingTable" class="w-full text-left text-sm text-gray-300">
                 <thead class="bg-gray-700 text-gray-200 uppercase text-xs">
                     <tr>
                         <th class="py-3.5 px-6">#</th>
@@ -43,11 +65,14 @@
                     <?php if (!empty($bookings) && is_array($bookings)): ?>
                         <?php $i = 1; foreach ($bookings as $b): ?>
                             <?php 
-                                $status = $b['status'] ?? 'Pending'; 
+                                $status      = $b['status'] ?? 'Pending'; 
                                 $statusLower = strtolower(trim($status));
-                                $isOverdue = $b['is_overdue'] ?? false;
+                                $isOverdue   = $b['is_overdue'] ?? false;
+                                $fineAmount  = (float)($b['fine_amount'] ?? 0);
+                                $fineStatus  = strtolower(trim($b['fine_status'] ?? 'none'));
+                                $dataStatus  = ($statusLower === 'borrowed' && $isOverdue) ? 'overdue' : $statusLower;
                             ?>
-                            <tr class="hover:bg-gray-700/50 transition">
+                            <tr class="hover:bg-gray-700/50 transition booking-row" data-status="<?= esc($dataStatus) ?>">
                                 <td class="py-4 px-6 text-gray-400 text-xs"><?= $i++ ?></td>
                                 <td class="py-4 px-6">
                                     <div class="font-semibold text-white"><?= esc($b['student_name'] ?? 'N/A') ?></div>
@@ -88,9 +113,9 @@
                                         <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-950 text-blue-300 border border-blue-800">
                                             Returned
                                         </span>
-                                        <?php if (!empty($b['fine_amount']) && $b['fine_amount'] > 0): ?>
-                                            <div class="text-[10px] text-rose-400 mt-1 font-semibold">
-                                                Fine: RM <?= number_format($b['fine_amount'], 2) ?> (<?= esc($b['fine_status']) ?>)
+                                        <?php if ($fineAmount > 0): ?>
+                                            <div class="text-[10px] mt-1 font-semibold <?= $fineStatus === 'paid' ? 'text-emerald-400' : 'text-rose-400' ?>">
+                                                Fine: RM <?= number_format($fineAmount, 2) ?> (<?= ucfirst(esc($fineStatus)) ?>)
                                             </div>
                                         <?php endif; ?>
                                     <?php elseif ($statusLower === 'rejected'): ?>
@@ -137,6 +162,14 @@
                                                 <i class="fa-solid fa-rotate-left mr-1"></i> Mark Returned
                                             </button>
                                         </form>
+                                    <?php elseif ($statusLower === 'returned' && $fineAmount > 0 && $fineStatus === 'unpaid'): ?>
+                                        <form action="<?= site_url('/admin/bookings/mark-fine-paid') ?>" method="post" id="payFineForm-<?= $b['id'] ?>">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="booking_id" value="<?= $b['id'] ?>">
+                                            <button type="button" onclick="confirmAction('payFineForm-<?= $b['id'] ?>', 'Confirm payment of RM <?= number_format($fineAmount, 2) ?> received?', 'Mark Paid', '#059669')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow">
+                                                <i class="fa-solid fa-money-bill-wave mr-1"></i> Mark Paid
+                                            </button>
+                                        </form>
                                     <?php else: ?>
                                         <span class="text-xs text-gray-500 italic">Completed</span>
                                     <?php endif; ?>
@@ -150,7 +183,6 @@
                             </td>
                         </tr>
                     <?php endif; ?>
-                    
                 </tbody>
             </table>
         </div>
@@ -170,7 +202,6 @@
             </button>
         </div>
 
-        <!-- Option 1: Built-in Camera Scanner -->
         <div class="mb-4">
             <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-gray-300">Option 1: Scan Student QR</span>
@@ -190,7 +221,6 @@
             <div class="flex-grow border-t border-gray-700"></div>
         </div>
 
-        <!-- Option 2: Manual Unique Pickup ID Input -->
         <form id="verifyQrForm" onsubmit="submitVerifyQr(event)" class="space-y-4">
             <div>
                 <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
@@ -213,12 +243,27 @@
     </div>
 </div>
 
-<!-- Lightweight HTML5 QR Scanner Library -->
 <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 
 <script>
     let html5QrScanner = null;
     let isScannerRunning = false;
+
+    function filterBookings() {
+        const searchValue = document.getElementById('bookingSearch').value.toLowerCase();
+        const statusValue = document.getElementById('statusFilter').value.toLowerCase();
+        const rows = document.querySelectorAll('.booking-row');
+
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            const rowStatus = row.getAttribute('data-status') || '';
+
+            const matchesSearch = text.includes(searchValue);
+            const matchesStatus = (statusValue === '') || (rowStatus === statusValue);
+
+            row.style.display = (matchesSearch && matchesStatus) ? '' : 'none';
+        });
+    }
 
     function confirmAction(formId, message, confirmButtonText, buttonColor) {
         Swal.fire({
@@ -270,15 +315,14 @@
             { facingMode: "environment" },
             { fps: 10, qrbox: { width: 220, height: 220 } },
             (decodedText) => {
-                // Auto-fill and verify immediately when QR is scanned
                 document.getElementById('qrTokenInput').value = decodedText.trim().toUpperCase();
                 stopQrScanner();
                 processPickupVerification(decodedText.trim().toUpperCase());
             },
-            () => {} // ignore frame scan misses
+            () => {}
         ).then(() => {
             isScannerRunning = true;
-        }).catch(err => {
+        }).catch(() => {
             wrapper.classList.add('hidden');
             btn.innerHTML = '<i class="fa-solid fa-camera mr-1"></i> Start Camera';
             Swal.fire({

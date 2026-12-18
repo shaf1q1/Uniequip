@@ -3,7 +3,7 @@
 <?= $this->section('title') ?>Equipment Inventory - UniEquip Admin<?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
 
     <?php
         $totalCount    = !empty($equipments) ? count($equipments) : 0;
@@ -13,73 +13,76 @@
 
         if (!empty($equipments) && is_array($equipments)) {
             foreach ($equipments as $item) {
-                $cat = strtolower($item['category'] ?? '');
-                if ($cat === 'lab') $labCount++;
-                if ($cat === 'sport') $sportsCount++;
+                $cat      = strtolower(trim($item['category'] ?? ''));
                 $availQty = (int)($item['available_quantity'] ?? $item['total_quantity'] ?? 0);
+
+                if (str_contains($cat, 'lab')) $labCount++;
+                if (str_contains($cat, 'sport')) $sportsCount++;
                 if ($availQty <= 2) $lowStockCount++;
             }
         }
     ?>
 
     <!-- KPI Summary Cards -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        <div class="bg-gray-800/90 border border-gray-700/80 rounded-xl p-4 shadow-sm flex items-center justify-between">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-5 mb-8">
+        <div class="bg-gray-800/90 border border-gray-700/80 hover:border-blue-500/40 rounded-xl p-5 shadow-sm flex items-center justify-between transition">
             <div>
-                <p class="text-xs uppercase font-medium text-gray-400 tracking-wider">Total Equipment</p>
-                <p class="text-2xl font-bold text-white mt-1"><?= $totalCount ?></p>
+                <p class="text-[11px] uppercase font-semibold text-gray-400 tracking-wider">Total Equipment</p>
+                <p class="text-3xl font-extrabold text-white mt-1"><?= $totalCount ?></p>
             </div>
-            <div class="p-3 bg-blue-600/20 text-blue-400 rounded-lg">
+            <div class="w-12 h-12 flex items-center justify-center bg-blue-600/15 border border-blue-500/20 text-blue-400 rounded-xl">
                 <i class="fa-solid fa-cubes text-xl"></i>
             </div>
         </div>
 
-        <div class="bg-gray-800/90 border border-gray-700/80 rounded-xl p-4 shadow-sm flex items-center justify-between">
+        <div class="bg-gray-800/90 border border-gray-700/80 hover:border-cyan-500/40 rounded-xl p-5 shadow-sm flex items-center justify-between transition">
             <div>
-                <p class="text-xs uppercase font-medium text-gray-400 tracking-wider">Lab Apparatus</p>
-                <p class="text-2xl font-bold text-cyan-400 mt-1"><?= $labCount ?></p>
+                <p class="text-[11px] uppercase font-semibold text-gray-400 tracking-wider">Lab Apparatus</p>
+                <p class="text-3xl font-extrabold text-cyan-400 mt-1"><?= $labCount ?></p>
             </div>
-            <div class="p-3 bg-cyan-600/20 text-cyan-400 rounded-lg">
+            <div class="w-12 h-12 flex items-center justify-center bg-cyan-600/15 border border-cyan-500/20 text-cyan-400 rounded-xl">
                 <i class="fa-solid fa-flask-vial text-xl"></i>
             </div>
         </div>
 
-        <div class="bg-gray-800/90 border border-gray-700/80 rounded-xl p-4 shadow-sm flex items-center justify-between">
+        <div class="bg-gray-800/90 border border-gray-700/80 hover:border-amber-500/40 rounded-xl p-5 shadow-sm flex items-center justify-between transition">
             <div>
-                <p class="text-xs uppercase font-medium text-gray-400 tracking-wider">Sports Equipment</p>
-                <p class="text-2xl font-bold text-amber-400 mt-1"><?= $sportsCount ?></p>
+                <p class="text-[11px] uppercase font-semibold text-gray-400 tracking-wider">Sports Equipment</p>
+                <p class="text-3xl font-extrabold text-amber-400 mt-1"><?= $sportsCount ?></p>
             </div>
-            <div class="p-3 bg-amber-600/20 text-amber-400 rounded-lg">
+            <div class="w-12 h-12 flex items-center justify-center bg-amber-600/15 border border-amber-500/20 text-amber-400 rounded-xl">
                 <i class="fa-solid fa-volleyball text-xl"></i>
             </div>
         </div>
 
-        <div class="bg-gray-800/90 border border-gray-700/80 rounded-xl p-4 shadow-sm flex items-center justify-between">
+        <div class="bg-gray-800/90 border border-gray-700/80 hover:border-rose-500/40 rounded-xl p-5 shadow-sm flex items-center justify-between transition">
             <div>
-                <p class="text-xs uppercase font-medium text-gray-400 tracking-wider">Low Stock Watch</p>
-                <p class="text-2xl font-bold text-rose-400 mt-1"><?= $lowStockCount ?></p>
+                <p class="text-[11px] uppercase font-semibold text-gray-400 tracking-wider">Low Stock Watch</p>
+                <p class="text-3xl font-extrabold text-rose-400 mt-1"><?= $lowStockCount ?></p>
             </div>
-            <div class="p-3 bg-rose-600/20 text-rose-400 rounded-lg">
+            <div class="w-12 h-12 flex items-center justify-center bg-rose-600/15 border border-rose-500/20 text-rose-400 rounded-xl">
                 <i class="fa-solid fa-triangle-exclamation text-xl"></i>
             </div>
         </div>
     </div>
 
     <!-- Layout Grid: Form (1/3) & Inventory Table (2/3) -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
         <!-- Left Column: Add New Item Form -->
-        <div class="bg-gray-800/90 border border-gray-700 rounded-xl p-6 shadow-md h-fit">
-            <div class="border-b border-gray-700 pb-4 mb-5 flex items-center space-x-2.5">
-                <i class="fa-solid fa-circle-plus text-blue-500 text-lg"></i>
+        <div class="bg-gray-800/90 border border-gray-700/80 rounded-2xl p-6 shadow-md h-fit">
+            <div class="border-b border-gray-700/80 pb-4 mb-5 flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-lg bg-blue-600/15 border border-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-plus text-sm"></i>
+                </div>
                 <div>
-                    <h2 class="text-lg font-bold text-white">Add New Equipment</h2>
+                    <h2 class="text-base font-bold text-white">Add New Equipment</h2>
                     <p class="text-xs text-gray-400">Register new lab or sports asset</p>
                 </div>
             </div>
 
             <?php if (session()->getFlashdata('errors')): ?>
-                <div class="mb-4 p-3.5 bg-rose-950/80 border border-rose-800 rounded-lg text-rose-300 text-xs">
+                <div class="mb-4 p-3.5 bg-rose-950/80 border border-rose-800 rounded-xl text-rose-300 text-xs">
                     <p class="font-bold mb-1">Please fix the following:</p>
                     <ul class="list-disc list-inside space-y-0.5">
                         <?php foreach ((array)session()->getFlashdata('errors') as $error): ?>
@@ -90,24 +93,24 @@
             <?php endif; ?>
 
             <?php if (session()->getFlashdata('error')): ?>
-                <div class="mb-4 p-3.5 bg-rose-950/80 border border-rose-800 rounded-lg text-rose-300 text-xs">
+                <div class="mb-4 p-3.5 bg-rose-950/80 border border-rose-800 rounded-xl text-rose-300 text-xs">
                     <?= esc(session()->getFlashdata('error')) ?>
                 </div>
             <?php endif; ?>
 
             <form action="<?= site_url('/equipment/store') ?>" method="post" enctype="multipart/form-data" class="space-y-4">
                 <?= csrf_field() ?>
-                
+
                 <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">Equipment Name</label>
-                    <input type="text" name="name" value="<?= old('name') ?>" placeholder="e.g., Digital Microscope X200" required 
-                           class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition">
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-300 mb-1.5">Equipment Name</label>
+                    <input type="text" name="name" value="<?= old('name') ?>" placeholder="e.g., Digital Microscope X200" required
+                           class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">Category</label>
-                    <select name="category" required 
-                            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition cursor-pointer">
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-300 mb-1.5">Category</label>
+                    <select name="category" required
+                            class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition cursor-pointer">
                         <option value="">-- Choose Category --</option>
                         <option value="Lab" <?= old('category') === 'Lab' ? 'selected' : '' ?>>Lab Apparatus</option>
                         <option value="Sport" <?= old('category') === 'Sport' ? 'selected' : '' ?>>Sports Equipment</option>
@@ -115,18 +118,24 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">Total Quantity / Units</label>
-                    <input type="number" name="total_quantity" min="1" value="<?= old('total_quantity') ?? '1' ?>" required 
-                           class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition">
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-300 mb-1.5">Total Quantity / Units</label>
+                    <input type="number" name="total_quantity" min="1" value="<?= old('total_quantity') ?? '1' ?>" required
+                           class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">Equipment Image</label>
-                    <input type="file" name="image" accept="image/*" 
-                           class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 transition cursor-pointer">
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-300 mb-1.5">Equipment Image</label>
+                    <div class="flex items-center space-x-3">
+                        <div class="w-12 h-12 rounded-xl bg-gray-900 border border-gray-700 flex items-center justify-center overflow-hidden shrink-0">
+                            <img id="addImgPreview" src="" alt="Preview" class="w-full h-full object-cover hidden">
+                            <i id="addImgPlaceholder" class="fa-regular fa-image text-gray-500 text-base"></i>
+                        </div>
+                        <input type="file" name="image" accept="image/*" onchange="previewAddImage(event)"
+                               class="w-full text-xs text-gray-400 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 transition cursor-pointer">
+                    </div>
                 </div>
 
-                <button type="submit" class="w-full mt-2 inline-flex justify-center items-center space-x-2 bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-lg font-semibold text-sm transition shadow-md">
+                <button type="submit" class="w-full mt-2 inline-flex justify-center items-center space-x-2 bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-xl font-semibold text-sm transition shadow-md">
                     <i class="fa-solid fa-floppy-disk"></i>
                     <span>Save to Inventory</span>
                 </button>
@@ -134,53 +143,55 @@
         </div>
 
         <!-- Right Column: Equipment Table & Search Filter -->
-        <div class="lg:col-span-2 bg-gray-800/90 border border-gray-700 rounded-xl p-6 shadow-md flex flex-col justify-between">
+        <div class="lg:col-span-2 bg-gray-800/90 border border-gray-700/80 rounded-2xl p-6 shadow-md flex flex-col justify-between">
             <div>
-                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-700 pb-4 mb-5">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-700/80 pb-4 mb-5">
                     <div>
-                        <h2 class="text-lg font-bold text-white">Inventory Catalog</h2>
+                        <h2 class="text-base font-bold text-white">Inventory Catalog</h2>
                         <p class="text-xs text-gray-400">View and monitor current university assets</p>
                     </div>
-                    
+
                     <div class="relative w-full sm:w-64">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-gray-400 text-xs"></i>
-                        <input type="text" id="tableSearch" onkeyup="filterTable()" placeholder="Quick search..." 
-                               class="w-full bg-gray-900 border border-gray-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-blue-500">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-gray-400 text-xs"></i>
+                        <input type="text" id="tableSearch" onkeyup="filterTable()" placeholder="Quick search..."
+                               class="w-full bg-gray-900 border border-gray-700 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition">
                     </div>
                 </div>
 
-                <div class="overflow-x-auto rounded-lg border border-gray-700/80">
+                <div class="overflow-x-auto rounded-xl border border-gray-700/80">
                     <table id="equipmentTable" class="w-full text-left text-sm text-gray-300">
-                        <thead class="bg-gray-700 text-gray-200 uppercase text-xs tracking-wider">
+                        <thead class="bg-gray-700/60 text-gray-300 uppercase text-[11px] tracking-wider">
                             <tr>
-                                <th class="py-3 px-4">#</th>
-                                <th class="py-3 px-4">Item Details</th>
-                                <th class="py-3 px-4">Category</th>
-                                <th class="py-3 px-4 text-center">Available / Total</th>
-                                <th class="py-3 px-4">Status</th>
-                                <th class="py-3 px-4 text-right">Actions</th>
+                                <th class="py-3.5 px-4 w-12">#</th>
+                                <th class="py-3.5 px-4">Item Details</th>
+                                <th class="py-3.5 px-4">Category</th>
+                                <th class="py-3.5 px-4 text-center">Available / Total</th>
+                                <th class="py-3.5 px-4">Status</th>
+                                <th class="py-3.5 px-4 text-right">Actions</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-700 text-sm">
+                        <tbody class="divide-y divide-gray-700/70 text-sm">
                             <?php if (!empty($equipments) && is_array($equipments)): ?>
                                 <?php $i = 1; foreach ($equipments as $item): ?>
-                                    <?php 
+                                    <?php
                                         $totalQty    = (int)($item['total_quantity'] ?? 0);
                                         $availQty    = (int)($item['available_quantity'] ?? $totalQty);
                                         $statusLower = strtolower(trim($item['status'] ?? 'available'));
                                     ?>
-                                    <tr class="hover:bg-gray-700/50 transition">
+                                    <tr class="hover:bg-gray-700/40 transition">
                                         <td class="py-3.5 px-4 text-gray-400 text-xs"><?= $i++ ?></td>
-                                        <td class="py-3.5 px-4 font-semibold text-white flex items-center space-x-3">
-                                            <?php if (!empty($item['image'])): ?>
-                                                <img src="<?= base_url('uploads/' . $item['image']) ?>" alt="Img" class="w-10 h-10 object-cover rounded-lg border border-gray-600 shadow-sm flex-shrink-0">
-                                            <?php else: ?>
-                                                <div class="w-10 h-10 bg-gray-700 rounded-lg flex items-center justify-center text-gray-500 text-[10px] flex-shrink-0">No Img</div>
-                                            <?php endif; ?>
-                                            <span><?= esc($item['name'] ?? 'Unnamed Item') ?></span>
+                                        <td class="py-3.5 px-4 font-semibold text-white">
+                                            <div class="flex items-center space-x-3">
+                                                <?php if (!empty($item['image'])): ?>
+                                                    <img src="<?= base_url('uploads/' . $item['image']) ?>" alt="Img" class="w-10 h-10 object-cover rounded-lg border border-gray-600/80 shadow-sm flex-shrink-0">
+                                                <?php else: ?>
+                                                    <div class="w-10 h-10 bg-gray-700/80 border border-gray-600/50 rounded-lg flex items-center justify-center text-gray-400 text-[10px] flex-shrink-0">No Img</div>
+                                                <?php endif; ?>
+                                                <span><?= esc($item['name'] ?? 'Unnamed Item') ?></span>
+                                            </div>
                                         </td>
                                         <td class="py-3.5 px-4">
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-700 text-gray-300 border border-gray-600">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-gray-700/80 text-gray-200 border border-gray-600/80">
                                                 <?= esc($item['category'] ?? '-') ?>
                                             </span>
                                         </td>
@@ -189,31 +200,31 @@
                                         </td>
                                         <td class="py-3.5 px-4">
                                             <?php if ($availQty > 0 && $statusLower === 'available'): ?>
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-950 text-emerald-300 border border-emerald-800">
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-950/90 text-emerald-300 border border-emerald-800/80">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5"></span>
                                                     Available
                                                 </span>
                                             <?php elseif ($statusLower === 'fully reserved' || ($totalQty > 0 && $availQty <= 0)): ?>
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-950 text-amber-300 border border-amber-800">
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-950/90 text-amber-300 border border-amber-800/80">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mr-1.5"></span>
                                                     Fully Reserved
                                                 </span>
                                             <?php else: ?>
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-950 text-rose-300 border border-rose-800">
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-950/90 text-rose-300 border border-rose-800/80">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-rose-400 mr-1.5"></span>
                                                     Out of Stock
                                                 </span>
                                             <?php endif; ?>
                                         </td>
-                                        <td class="py-3.5 px-4 text-right space-x-2">
-                                            <button type="button" 
+                                        <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">
+                                            <button type="button"
                                                     onclick='openEditModal(<?= (int)$item['id'] ?>, <?= json_encode($item['name']) ?>, <?= json_encode($item['category'] ?? 'Lab') ?>, <?= $totalQty ?>)'
-                                                    title="Edit Item" class="text-blue-400 hover:text-blue-300 p-1.5 rounded hover:bg-gray-700 transition">
+                                                    title="Edit Item" class="text-blue-400 hover:text-white hover:bg-blue-600/80 p-2 rounded-lg transition">
                                                 <i class="fa-solid fa-pen-to-square"></i>
                                             </button>
-                                            <button type="button" 
+                                            <button type="button"
                                                     onclick="confirmDelete('<?= site_url('/equipment/delete/' . $item['id']) ?>')"
-                                                    title="Delete Item" class="text-rose-400 hover:text-rose-300 p-1.5 rounded hover:bg-gray-700 transition">
+                                                    title="Delete Item" class="text-rose-400 hover:text-white hover:bg-rose-600/80 p-2 rounded-lg transition">
                                                 <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </td>
@@ -234,8 +245,8 @@
                 </div>
             </div>
 
-            <div class="mt-4 pt-3 border-t border-gray-700/60 flex justify-between items-center text-xs text-gray-400">
-                <span>Showing current inventory listings</span>
+            <div class="mt-4 pt-3 border-t border-gray-700/70 flex justify-between items-center text-xs text-gray-400">
+                <span>Showing <?= $totalCount ?> inventory record<?= $totalCount === 1 ? '' : 's' ?></span>
                 <span class="flex items-center space-x-1.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                     <span>Database connected</span>
@@ -264,8 +275,8 @@
 
             <div>
                 <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">Equipment Name</label>
-                <input type="text" name="name" id="editName" required 
-                       class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                <input type="text" name="name" id="editName" required
+                       class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
             </div>
 
             <div>
@@ -278,13 +289,13 @@
 
             <div>
                 <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">Total Physical Units</label>
-                <input type="number" name="total_quantity" id="editQuantity" min="0" required 
-                       class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                <input type="number" name="total_quantity" id="editQuantity" min="0" required
+                       class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
             </div>
 
             <div>
                 <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">New Image (Optional)</label>
-                <input type="file" name="image" accept="image/*" 
+                <input type="file" name="image" accept="image/*"
                        class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 transition cursor-pointer">
             </div>
 
@@ -301,6 +312,18 @@
 </div>
 
 <script>
+    function previewAddImage(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const preview = document.getElementById('addImgPreview');
+        const placeholder = document.getElementById('addImgPlaceholder');
+
+        preview.src = URL.createObjectURL(file);
+        preview.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+    }
+
     function filterTable() {
         const input = document.getElementById("tableSearch");
         const filter = input.value.toLowerCase();
@@ -327,7 +350,7 @@
         document.getElementById('editName').value = name;
         document.getElementById('editCategory').value = category;
         document.getElementById('editQuantity').value = quantity;
-        
+
         const modal = document.getElementById('editModal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');

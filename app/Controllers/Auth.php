@@ -15,8 +15,39 @@ class Auth extends BaseController
     }
 
     // Proses data pendaftaran pelajar
+// Proses data pendaftaran pelajar
     public function store()
     {
+        $rules = [
+            'name' => [
+                'rules'  => 'required|min_length[3]|max_length[100]',
+                'errors' => [
+                    'required'   => 'Full name is required.',
+                    'min_length' => 'Name must be at least 3 characters long.',
+                    'max_length' => 'Name cannot exceed 100 characters.'
+                ]
+            ],
+            'email' => [
+                'rules'  => 'required|valid_email|is_unique[users.email]',
+                'errors' => [
+                    'required'    => 'Email address is required.',
+                    'valid_email' => 'Please enter a valid email address.',
+                    'is_unique'   => 'This email is already registered.'
+                ]
+            ],
+            'password' => [
+                'rules'  => 'required|min_length[6]',
+                'errors' => [
+                    'required'   => 'Password is required.',
+                    'min_length' => 'Password must be at least 6 characters long.'
+                ]
+            ],
+        ];
+
+        if (!$this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
         $userModel = new UserModel();
 
         $data = [
@@ -28,9 +59,9 @@ class Auth extends BaseController
 
         if ($userModel->save($data)) {
             return redirect()->to('/login')->with('success', 'Registration successful! Please log in.');
-        } else {
-            return redirect()->back()->withInput()->with('errors', $userModel->errors());
         }
+
+        return redirect()->back()->withInput()->with('error', 'Failed to register account. Please try again.');
     }
 
     // Papar borang log masuk Pelajar (dalam folder user/)

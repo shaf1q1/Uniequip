@@ -12,19 +12,20 @@ class Booking extends BaseController
     public function history()
     {
         if (!session()->get('isLoggedIn') || session()->get('role') !== 'student') {
-            return redirect()->to('/auth/login')->with('error', 'Please log in as a student.');
+            return redirect()->to('/login')->with('error', 'Please log in as a student.');
         }
 
-        $userId = session()->get('id');
+        $userId       = session()->get('id');
         $bookingModel = new BookingModel();
+        $fineRate     = defined('LATE_FINE_PER_DAY') ? constant('LATE_FINE_PER_DAY') : 5.00;
 
         $bookings = $bookingModel->getStudentBookings($userId);
 
         // Live overdue check for user display
         $now = new \DateTime();
         foreach ($bookings as &$b) {
-            $b['is_overdue'] = false;
-            $b['live_late_days'] = 0;
+            $b['is_overdue']       = false;
+            $b['live_late_days']   = 0;
             $b['live_fine_amount'] = 0.00;
 
             if ($b['status'] === 'Borrowed' && !empty($b['end_time'])) {
@@ -36,8 +37,8 @@ class Booking extends BaseController
                     if ($days === 0 && ($diff->h > 0 || $diff->i > 0)) {
                         $days = 1;
                     }
-                    $b['live_late_days'] = $days;
-                    $b['live_fine_amount'] = $days * 5.00;
+                    $b['live_late_days']   = $days;
+                    $b['live_fine_amount'] = $days * $fineRate;
                 }
             }
         }
@@ -49,7 +50,7 @@ class Booking extends BaseController
     public function store()
     {
         if (!session()->get('isLoggedIn') || session()->get('role') !== 'student') {
-            return redirect()->to('/auth/login')->with('error', 'Please log in as a student.');
+            return redirect()->to('/login')->with('error', 'Please log in as a student.');
         }
 
         $rules = [
@@ -89,11 +90,14 @@ class Booking extends BaseController
             return redirect()->back()->withInput()->with('error', 'Return time must be after the start time.');
         }
 
+        $minLoan = defined('MIN_LOAN_SECONDS') ? constant('MIN_LOAN_SECONDS') : 3600;
+        $maxLoan = defined('MAX_LOAN_SECONDS') ? constant('MAX_LOAN_SECONDS') : 1209600;
+
         $durationSeconds = $endTimestamp - $startTimestamp;
-        if ($durationSeconds < 3600) {
+        if ($durationSeconds < $minLoan) {
             return redirect()->back()->withInput()->with('error', 'Minimum loan duration is 1 hour.');
         }
-        if ($durationSeconds > 1209600) {
+        if ($durationSeconds > $maxLoan) {
             return redirect()->back()->withInput()->with('error', 'Maximum loan duration cannot exceed 14 days.');
         }
 
@@ -163,10 +167,10 @@ class Booking extends BaseController
     public function cancel($id)
     {
         if (!session()->get('isLoggedIn') || session()->get('role') !== 'student') {
-            return redirect()->to('/auth/login')->with('error', 'Please log in as a student.');
+            return redirect()->to('/login')->with('error', 'Please log in as a student.');
         }
 
-        $userId = session()->get('id');
+        $userId         = session()->get('id');
         $bookingModel   = new BookingModel();
         $equipmentModel = new EquipmentModel();
 
@@ -192,27 +196,46 @@ class Booking extends BaseController
 
         $db->transComplete();
 
+        if ($db->transStatus() === false) {
+            return redirect()->to('/booking/history')->with('error', 'Failed to cancel booking. Please try again.');
+        }
+
         return redirect()->to('/booking/history')->with('success', 'Booking cancelled. Quantity has been returned to inventory.');
     }
 
     public function returnItem($bookingId = null)
     {
         if (!session()->get('isLoggedIn')) {
-            return redirect()->to('/auth/login')->with('error', 'Please log in.');
+            return redirect()->to('/login')->with('error', 'Please log in.');
         }
 
         $bookingModel   = new BookingModel();
         $equipmentModel = new EquipmentModel();
+        $notifModel     = new NotificationModel();
 
-        $id = $bookingId ?? $this->request->getPost('booking_id') ?? $this->request->getGet('id');
+        $id            = (int)($bookingId ?? $this->request->getPost('booking_id') ?? $this->request->getGet('id'));
+        $role          = strtolower(session()->get('role') ?? '');
+        $currentUserId = (int)session()->get('id');
+
         $booking = $bookingModel->find($id);
 
         if (!$booking) {
             return redirect()->back()->with('error', 'Record not found.');
         }
 
-        $now = date('Y-m-d H:i:s');
-        $dueTime = new \DateTime($booking['end_time']);
+        // 1. Semak pemilik rekod (hanya admin atau pelajar pemilik tempahan sahaja dibenarkan)
+        if ($role !== 'admin' && (int)$booking['user_id'] !== $currentUserId) {
+            return redirect()->back()->with('error', 'Unauthorized action.');
+        }
+
+        // 2. Pastikan hanya status 'Borrowed' sahaja boleh dipulangkan
+        if (strtolower(trim($booking['status'] ?? '')) !== 'borrowed') {
+            return redirect()->back()->with('error', 'Only currently Borrowed equipment can be returned.');
+        }
+
+        $fineRate    = defined('LATE_FINE_PER_DAY') ? constant('LATE_FINE_PER_DAY') : 5.00;
+        $now         = date('Y-m-d H:i:s');
+        $dueTime     = new \DateTime($booking['end_time']);
         $currentTime = new \DateTime($now);
 
         $lateDays   = 0;
@@ -225,7 +248,7 @@ class Booking extends BaseController
             if ($lateDays === 0 && ($interval->h > 0 || $interval->i > 0)) {
                 $lateDays = 1;
             }
-            $fineAmount = $lateDays * 5.00;
+            $fineAmount = $lateDays * $fineRate;
             $fineStatus = 'unpaid';
         }
 
@@ -244,9 +267,25 @@ class Booking extends BaseController
 
         $equipmentModel->restoreStock((int)$booking['equipment_id'], (int)$booking['quantity']);
 
+        // 3. Rekod notifikasi pemulangan & maklumat denda (jika ada)
+        $notifMessage = ($fineAmount > 0)
+            ? "Your equipment for booking #{$id} has been returned {$lateDays} day(s) late. Outstanding fine: RM " . number_format($fineAmount, 2) . ". Please settle it at the counter."
+            : "Your equipment for booking #{$id} has been returned on time. Thank you!";
+
+        $notifModel->insert([
+            'user_id'    => $booking['user_id'],
+            'title'      => ($fineAmount > 0) ? 'Equipment Returned (Fine Applied)' : 'Equipment Returned',
+            'message'    => $notifMessage,
+            'is_read'    => 0,
+            'created_at' => $now
+        ]);
+
         $db->transComplete();
 
-        $role = strtolower(session()->get('role') ?? '');
+        if ($db->transStatus() === false) {
+            return redirect()->back()->with('error', 'Failed to process equipment return. Please try again.');
+        }
+
         $redirectUrl = ($role === 'admin') ? '/admin/bookings' : '/booking/history';
 
         if ($fineAmount > 0) {

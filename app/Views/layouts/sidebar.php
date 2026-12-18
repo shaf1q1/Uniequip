@@ -52,7 +52,21 @@
         </a>
     </div>
 
-    <div class="p-2 border-t border-gray-700">
+   <div class="p-2 border-t border-gray-700 space-y-1">
+        <!-- Admin Profile -->
+        <a href="<?= site_url('/profile') ?>" 
+           class="flex items-center space-x-3 p-2.5 rounded-lg bg-gray-900/40 hover:bg-gray-700/50 border border-gray-700/50 transition group overflow-hidden" 
+           title="Admin Profile">
+            <div class="min-w-[32px] flex justify-center text-amber-400 group-hover:text-amber-300">
+                <i class="fa-solid fa-user-shield text-lg"></i>
+            </div>
+            <div class="sidebar-text opacity-0 transition-opacity duration-200 overflow-hidden whitespace-nowrap flex-1">
+                <p class="text-xs font-bold text-white truncate"><?= esc(session()->get('name') ?? 'Admin') ?></p>
+                <p class="text-[10px] text-gray-400 truncate"><?= esc(session()->get('email') ?? 'admin@uitm.edu.my') ?></p>
+            </div>
+        </a>
+
+        <!-- Log Out -->
         <a href="#" onclick="confirmAdminLogout(event)" 
            class="flex items-center space-x-3 p-2.5 rounded-lg text-rose-400 hover:bg-rose-600/20 hover:text-rose-300 transition group" 
            title="Log Out">

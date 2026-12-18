@@ -7,23 +7,27 @@ $routes->get('/', 'Auth::login');
 
 // --- Auth Routes (Pelajar & Umum) ---
 $routes->get('/login', 'Auth::login');
+$routes->get('/auth/login', 'Auth::login'); // Alias tambahan untuk elak 404
 $routes->post('/auth/loginAuth', 'Auth::loginAuth');
 $routes->get('/auth/register', 'Auth::register');
 $routes->post('/auth/store', 'Auth::store');
-$routes->get('/auth/logout', 'Auth::logout');
+$routes->get('/logout', 'Auth::logout');      // Dipadankan dengan sidebar & user_layout
+$routes->get('/auth/logout', 'Auth::logout'); // Alias tambahan
 
 // --- Auth Routes (Admin) ---
 $routes->get('/admin/login', 'Auth::adminLogin');
 $routes->post('/admin/loginAuth', 'Auth::adminLoginAuth');
 
-// --- Dashboard & Equipment (Akses Umum yang Disaring dalam Controller) ---
+// --- Dashboard & Equipment ---
 $routes->get('/dashboard', 'Dashboard::index');
 $routes->get('/equipment', 'Equipment::index');
 
-// --- Equipment Management Routes (Diuruskan melalui Controller Role Check) ---
-$routes->post('/equipment/store', 'Equipment::store');
-$routes->post('/equipment/update/(:num)', 'Equipment::update/$1');
-$routes->get('/equipment/delete/(:num)', 'Equipment::delete/$1');
+// --- Equipment Management Routes (Dilindungi adminFilter) ---
+$routes->group('equipment', ['filter' => 'adminFilter'], function($routes) {
+    $routes->post('store', 'Equipment::store');
+    $routes->post('update/(:num)', 'Equipment::update/$1');
+    $routes->get('delete/(:num)', 'Equipment::delete/$1'); // Disyorkan tukar ke POST nanti
+});
 
 // --- Student Booking Routes ---
 $routes->get('/booking/history', 'Booking::history');
@@ -37,7 +41,8 @@ $routes->group('admin', ['filter' => 'adminFilter'], function($routes) {
     $routes->get('bookings', 'AdminBooking::index');
     $routes->post('bookings/update-status', 'AdminBooking::updateStatus');
     $routes->post('bookings/verify-pickup', 'AdminBooking::verifyPickup');
-    $routes->get('bookings/export-csv', 'AdminBooking::exportCsv'); // <-- Ditambahkan untuk Ekspor Laporan CSV
+    $routes->get('bookings/export-csv', 'AdminBooking::exportCsv');
+    $routes->post('bookings/mark-fine-paid', 'AdminBooking::markFinePaid'); // Dipindahkan ke dalam sini
 
     // URL: /admin/users (User Management)
     $routes->get('users', 'AdminUser::index');
@@ -52,5 +57,3 @@ $routes->post('/notifications/read/(:num)', 'Dashboard::markAsRead/$1');
 // --- Profile Routes ---
 $routes->get('/profile', 'Dashboard::profile');
 $routes->post('/profile/update', 'Dashboard::update');
-
-$routes->post('bookings/mark-fine-paid', 'AdminBooking::markFinePaid');
